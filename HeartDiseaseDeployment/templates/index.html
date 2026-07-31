@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Heart Disease Risk Prediction</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; background: #f7f7fa; }
+  h1 { color: #b3261e; }
+  form { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  label { display: block; margin-top: 12px; font-size: 14px; color: #333; }
+  input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+  button { margin-top: 20px; padding: 10px 20px; background: #b3261e; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; }
+  button:hover { background: #8f1e18; }
+  #result { margin-top: 20px; padding: 14px; border-radius: 8px; font-weight: bold; display: none; }
+  .positive { background: #fdecea; color: #b3261e; }
+  .negative { background: #e8f5e9; color: #1e7d32; }
+</style>
+</head>
+<body>
+  <h1>Heart Disease Risk Prediction</h1>
+  <p>Enter patient clinical parameters below to get a prediction from the trained model.</p>
+
+  <form id="predict-form">
+    {% for col in feature_columns %}
+    <label for="{{ col }}">{{ col }}</label>
+    <input type="number" step="any" id="{{ col }}" name="{{ col }}" required>
+    {% endfor %}
+    <button type="submit">Predict</button>
+  </form>
+
+  <div id="result"></div>
+
+  <script>
+    const form = document.getElementById('predict-form');
+    const resultDiv = document.getElementById('result');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(form);
+      const payload = {};
+      formData.forEach((value, key) => { payload[key] = parseFloat(value); });
+
+      resultDiv.style.display = 'block';
+      resultDiv.className = '';
+      resultDiv.textContent = 'Predicting...';
+
+      try {
+        const response = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          resultDiv.className = 'positive';
+          resultDiv.textContent = 'Error: ' + (data.error || 'Unknown error');
+          return;
+        }
+
+        resultDiv.className = data.prediction_class === 1 ? 'positive' : 'negative';
+        resultDiv.textContent = data.prediction + ' (confidence: ' + (data.confidence * 100).toFixed(1) + '%)';
+      } catch (err) {
+        resultDiv.className = 'positive';
+        resultDiv.textContent = 'Request failed: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
